@@ -566,7 +566,7 @@
 
 var $ = function (id) { return document.getElementById(id); };
 
-var APP_VER = '2026-09-28.2';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
+var APP_VER = '2026-12-03.1';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
 
 /* ---------- 저장소 ---------- */
 var LS = {
@@ -874,6 +874,7 @@ function startPlay() {
   if (recite.done) { recite.done = false; recite.idx = 0; }
   recite.playing = true;
   recite.paused = false;
+  requestWake();   /* 자동 낭독 중 화면이 꺼지지 않게 — 꺼지면 iOS가 낭독을 중단함 */
   renderRecite();
   speakCurrent();
 }
@@ -917,6 +918,7 @@ function stopPlay() {
   recite.paused = false;
   if (advanceTimer) { clearTimeout(advanceTimer); advanceTimer = null; }
   ttsCancel();
+  releaseWakeIfIdle();
   updatePlayUI();
 }
 
@@ -1318,14 +1320,20 @@ function setControls(show) {
   $('slideshow').classList.toggle('controls-open', show);
 }
 
-/* 화면 꺼짐 방지 — 쇼가 이미 끝났으면 즉시 해제(누수 방지), 재요청 시 이전 것 해제 */
+/* 화면 꺼짐 방지 — 슬라이드쇼와 자동 낭독이 공유.
+   둘 다 안 돌면 즉시 해제(누수 방지), 재요청 시 이전 것 해제 */
+function wakeActive() { return ss.on || recite.playing; }
 function requestWake() {
   if (!(navigator.wakeLock && navigator.wakeLock.request)) return;
   navigator.wakeLock.request('screen').then(function (w) {
-    if (!ss.on) { try { w.release(); } catch (e) {} return; }
+    if (!wakeActive()) { try { w.release(); } catch (e) {} return; }
     if (ss.wake && ss.wake !== w) { try { ss.wake.release(); } catch (e) {} }
     ss.wake = w;
   }).catch(function () {});
+}
+function releaseWakeIfIdle() {
+  if (wakeActive()) return;
+  if (ss.wake) { try { ss.wake.release(); } catch (e) {} ss.wake = null; }
 }
 
 function startShow() {
@@ -1416,7 +1424,7 @@ function endShow() {
   ss.on = false;
   if (ss.timer) { clearTimeout(ss.timer); ss.timer = null; }
   ttsCancel();
-  if (ss.wake) { try { ss.wake.release(); } catch (e) {} ss.wake = null; }
+  releaseWakeIfIdle();
   $('slideshow').hidden = true;
   var la = $('slideA'), lb = $('slideB');
   la.className = 'slide-img'; lb.className = 'slide-img';
