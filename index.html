@@ -410,6 +410,7 @@
     </div>
 
     <button class="reasons-bar" id="reasonsBar" hidden>지칠 때 읽는 이유</button>
+    <button class="reasons-bar" id="lectureBar" hidden>&#9654; 5분 실행 — 강의 바로 열기</button>
   </section>
 
   <!-- 비전보드 탭 -->
@@ -509,6 +510,11 @@
       <button class="btn ghost" id="previewBtn">미리 듣기</button>
     </div>
 
+    <h2>5분 실행</h2>
+    <label class="field-label" for="lectureUrl">바로가기 링크 — 낭송 탭에 "강의 바로 열기" 버튼이 생겨요</label>
+    <input type="text" id="lectureUrl" placeholder="마이박스 공유 링크나 유튜브 주소 붙여넣기" autocomplete="off">
+    <p class="hint-line">마이박스 앱에서 강의 폴더의 ⋯ → 공유 → 링크 복사 후 여기에 붙여넣으면, 매일 찾아 들어갈 필요 없이 탭 한 번으로 열려요. 링크는 이 기기에만 저장돼요.</p>
+
     <h2>데이터</h2>
     <div class="set-row">
       <label class="toggle"><input type="checkbox" id="exportPhotosChk"><span>내보내기에 사진 포함</span></label>
@@ -566,7 +572,7 @@
 
 var $ = function (id) { return document.getElementById(id); };
 
-var APP_VER = '2026-12-03.1';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
+var APP_VER = '2026-12-17.1';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
 
 /* ---------- 저장소 ---------- */
 var LS = {
@@ -949,6 +955,21 @@ function switchSet(s) {
   renderRecite();
 }
 $('goSettingsBtn').addEventListener('click', openSettings);
+
+/* ---------- 5분 실행 바로가기 (기기에만 저장) ---------- */
+function lectureUrl() {
+  var u = LS.get('aff.lectureUrl', '');
+  return (typeof u === 'string' && /^https?:\/\//.test(u)) ? u : '';
+}
+function refreshLectureBar() { $('lectureBar').hidden = !lectureUrl(); }
+$('lectureBar').addEventListener('click', function () {
+  var u = lectureUrl();
+  if (u) window.open(u, '_blank');
+});
+$('lectureUrl').addEventListener('change', function () {
+  LS.set('aff.lectureUrl', this.value.trim());
+  refreshLectureBar();
+});
 
 /* ---------- IndexedDB (사진) ---------- */
 var dbPromise = null;
@@ -1549,6 +1570,7 @@ function openSettings() {
   $('taMorning').value = eff.morning.join('\n');
   $('taReasons').value = eff.reasons.join('\n');
   $('ghToken').value = ghToken();
+  $('lectureUrl').value = LS.get('aff.lectureUrl', '') || '';
   settingsSnapshot.morning = $('taMorning').value;
   settingsSnapshot.reasons = $('taReasons').value;
   $('savedMsg').hidden = true;
@@ -1864,6 +1886,7 @@ loadRepoPhotos();      // 저장소 공용 사진 목록 (photos.json 없으면 
 loadRepoSentences();   // 저장소 공용 문장 (sentences.json 없으면 조용히 무시)
 
 $('verLine').textContent = '앱 버전 ' + APP_VER;
+refreshLectureBar();
 
 /* 서비스워커 (https 또는 localhost에서만) */
 if ('serviceWorker' in navigator &&
