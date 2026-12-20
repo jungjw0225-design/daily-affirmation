@@ -246,6 +246,7 @@
   .streak-num { font-family: var(--serif); font-size: 40px; font-weight: 700; color: var(--accent); line-height: 1.1; }
   .streak-unit { font-size: 16px; color: var(--text); }
   .streak-note { font-size: 13px; color: var(--text-dim); margin-top: 4px; }
+  .action-note { font-size: 13px; color: var(--text-dim); margin: -4px 0 6px 38px; }
 
   .week-head, .hist-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
   .week-head span { text-align: center; font-size: 11px; color: var(--text-muted); }
@@ -443,6 +444,7 @@
           <span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 10 18 19.5 6.5"/></svg></span>
           <span>5분 실행</span>
         </button>
+        <div class="action-note" id="actionNote" hidden></div>
       </div>
       <div class="card">
         <div class="card-label">연속 낭송</div>
@@ -572,7 +574,7 @@
 
 var $ = function (id) { return document.getElementById(id); };
 
-var APP_VER = '2026-12-20.2';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
+var APP_VER = '2026-12-21.1';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
 
 /* ---------- 저장소 ---------- */
 var LS = {
@@ -1482,6 +1484,62 @@ $('slideTtsChk').addEventListener('change', function () {
 });
 
 /* ---------- 기록 탭 ---------- */
+/* 강의 플레이어가 남긴 들은 시간으로 "5분 실행"을 자동 체크.
+   기기 기록(LS)과 저장소 기록(lecture-log.json) 중 큰 값을 쓴다.
+   자동 체크는 날짜당 한 번만 — 사용자가 직접 해제하면 다시 켜지 않는다. */
+var lecRemoteDays = {};
+var lecRemoteAt = 0;
+function lecMergedDays() {
+  var m = {}, k;
+  var a = LS.get('aff.lecDays', {}) || {};
+  for (k in a) m[k] = Math.max(m[k] || 0, Number(a[k]) || 0);
+  for (k in lecRemoteDays) m[k] = Math.max(m[k] || 0, Number(lecRemoteDays[k]) || 0);
+  return m;
+}
+function applyLectureAuto() {
+  var m = lecMergedDays();
+  var auto = LS.get('aff.lecAuto', {}) || {};
+  var aCh = false, rCh = false, k;
+  for (k in m) {
+    if (m[k] >= 300 && !auto[k]) {
+      auto[k] = true; aCh = true;
+      var r = records[k] || { recite: false, action: false };
+      if (!r.action) { r.action = true; records[k] = r; rCh = true; }
+    }
+  }
+  if (aCh) LS.set('aff.lecAuto', auto);
+  if (rCh) LS.set('aff.records', records);
+  return rCh;
+}
+function updateActionNote() {
+  var el = $('actionNote');
+  if (!el) return;
+  var k = todayKey();
+  var sec = lecMergedDays()[k] || 0;
+  var r = records[k] || {};
+  if (r.action && sec >= 300) {
+    el.hidden = false;
+    el.textContent = '오늘 강의 ' + Math.round(sec / 60) + '분 — 자동으로 체크됐어요';
+  } else if (sec > 0 && sec < 300) {
+    el.hidden = false;
+    el.textContent = '오늘 강의 ' + (sec < 60 ? Math.round(sec) + '초' : Math.round(sec / 60) + '분') + ' — 5분이 되면 자동으로 체크돼요';
+  } else el.hidden = true;
+}
+function refreshLectureRemote() {
+  var now = Date.now();
+  if (now - lecRemoteAt < 120000) return;   // 2분에 한 번만 조회
+  lecRemoteAt = now;
+  fetch('lecture-log.json', { cache: 'no-cache' }).then(function (res) {
+    return res.ok ? res.json() : null;
+  }).then(function (j) {
+    if (j && j.days) {
+      lecRemoteDays = j.days;
+      if (applyLectureAuto()) renderRecord();
+      else updateActionNote();
+    }
+  }).catch(function () {});
+}
+
 function calcStreak() {
   var d = new Date();
   var tk = dateKey(d);
@@ -1497,6 +1555,7 @@ function calcStreak() {
 }
 
 function renderRecord() {
+  applyLectureAuto();
   var k = todayKey();
   var r = records[k] || {};
   try {
@@ -1536,6 +1595,8 @@ function renderRecord() {
     }
     grid.appendChild(cell);
   }
+  updateActionNote();
+  refreshLectureRemote();
 }
 
 function toggleToday(field) {
