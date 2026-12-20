@@ -107,6 +107,7 @@
         <button class="rate" data-r="1">1.0</button>
         <button class="rate" data-r="1.2">1.2</button>
         <button class="rate" data-r="1.5">1.5</button>
+        <button class="rate" id="pipBtn" hidden>작은 창</button>
       </div>
     </div>
     <div class="toast" id="toast" hidden></div>
@@ -401,7 +402,38 @@ async function startPlayback(key, name, size, blob, fromStore) {
     if ('mediaSession' in navigator) {
       try { navigator.mediaSession.metadata = new MediaMetadata({ title: name, artist: '경매 강의' }); } catch (e) {}
     }
+    $('pipBtn').hidden = !pipSupported();
   });
+}
+
+/* ---------- 작은 창(PiP) 재생 — 앱을 나가도 영상이 떠 있는 창에서 계속 ---------- */
+function pipSupported() {
+  try {
+    if (typeof v.webkitSupportsPresentationMode === 'function' && v.webkitSupportsPresentationMode('picture-in-picture')) return true;
+    if (document.pictureInPictureEnabled && typeof v.requestPictureInPicture === 'function') return true;
+  } catch (e) {}
+  return false;
+}
+$('pipBtn').addEventListener('click', function () {
+  try {
+    if (typeof v.webkitSetPresentationMode === 'function') {        /* iOS */
+      v.webkitSetPresentationMode(v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
+    } else if (document.pictureInPictureElement) {
+      document.exitPictureInPicture();
+    } else if (v.requestPictureInPicture) {
+      v.requestPictureInPicture().catch(function () { showToast('이 기기는 작은 창 재생이 안 돼요'); });
+    }
+  } catch (e) { showToast('이 기기는 작은 창 재생이 안 돼요'); }
+});
+
+/* 제어센터·잠금화면에서 재생/일시정지/15초 이동이 되도록 */
+if ('mediaSession' in navigator) {
+  try {
+    navigator.mediaSession.setActionHandler('play', function () { v.play().catch(function () {}); });
+    navigator.mediaSession.setActionHandler('pause', function () { v.pause(); });
+    navigator.mediaSession.setActionHandler('seekbackward', function () { v.currentTime = Math.max(0, v.currentTime - 15); });
+    navigator.mediaSession.setActionHandler('seekforward', function () { if (v.duration) v.currentTime = Math.min(v.duration, v.currentTime + 15); });
+  } catch (e) {}
 }
 
 function playKey(key) {
@@ -475,7 +507,7 @@ v.addEventListener('play', function () {
 v.addEventListener('pause', function () { try { wake && wake.release(); } catch (e) {} wake = null; });
 
 var rate = Number(LS.get('aff.lecRate', 1)) || 1;
-var rateBtns = document.querySelectorAll('.rate');
+var rateBtns = document.querySelectorAll('.rate[data-r]');
 function paintRate() { rateBtns.forEach(function (b) { b.classList.toggle('on', Number(b.dataset.r) === rate); }); }
 rateBtns.forEach(function (b) {
   b.addEventListener('click', function () {
