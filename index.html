@@ -572,7 +572,7 @@
 
 var $ = function (id) { return document.getElementById(id); };
 
-var APP_VER = '2026-12-20.1';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
+var APP_VER = '2026-12-20.2';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
 
 /* ---------- 저장소 ---------- */
 var LS = {
@@ -957,6 +957,8 @@ function switchSet(s) {
 $('goSettingsBtn').addEventListener('click', openSettings);
 
 /* ---------- 5분 실행 바로가기 (기기에만 저장) ---------- */
+/* 구버전 안내로 저장했던 아티팩트 플레이어 링크는 내장 플레이어로 대체됨 — 자동 정리 */
+if (/claude\.ai\/artifact/.test(String(LS.get('aff.lectureUrl', '') || ''))) LS.set('aff.lectureUrl', '');
 function lectureUrl() {
   var u = LS.get('aff.lectureUrl', '');
   return (typeof u === 'string' && /^https?:\/\//.test(u)) ? u : '';
