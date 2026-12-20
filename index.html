@@ -572,7 +572,7 @@
 
 var $ = function (id) { return document.getElementById(id); };
 
-var APP_VER = '2026-12-17.1';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
+var APP_VER = '2026-12-20.1';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
 
 /* ---------- 저장소 ---------- */
 var LS = {
@@ -961,10 +961,11 @@ function lectureUrl() {
   var u = LS.get('aff.lectureUrl', '');
   return (typeof u === 'string' && /^https?:\/\//.test(u)) ? u : '';
 }
-function refreshLectureBar() { $('lectureBar').hidden = !lectureUrl(); }
+function refreshLectureBar() { $('lectureBar').hidden = false; }   /* 기본은 내장 플레이어(player.html) */
 $('lectureBar').addEventListener('click', function () {
   var u = lectureUrl();
   if (u) window.open(u, '_blank');
+  else location.href = 'player.html';   /* 같은 앱 안에서 열림 — 저장공간 공유 */
 });
 $('lectureUrl').addEventListener('change', function () {
   LS.set('aff.lectureUrl', this.value.trim());

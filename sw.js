@@ -2,7 +2,7 @@
 'use strict';
 
 var CACHE = 'aff-cache-v2';
-var CORE = ['./', './index.html', './icon.png'];
+var CORE = ['./', './index.html', './player.html', './icon.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(

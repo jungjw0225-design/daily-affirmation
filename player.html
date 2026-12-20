@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="robots" content="noindex, nofollow, noarchive"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="theme-color" content="#141414"/>
+<title>경매 강의</title>
+<link rel="apple-touch-icon" href="icon.png"/>
+<link rel="icon" href="icon.png"/>
+<style>
+  :root {
+    --bg: #141414; --surface: #1d1d1d; --surface2: #272727; --border: #303030;
+    --accent: #f5c542; --accent-dim: rgba(245,197,66,0.14);
+    --text: #efece4; --dim: #8d8d8d; --muted: #5c5c5c; --danger: #f07070;
+    --radius: 14px; --radius-sm: 9px;
+    --sans: -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  body {
+    background: var(--bg); color: var(--text); font-family: var(--sans);
+    line-height: 1.6; word-break: keep-all; overflow-wrap: break-word;
+    padding: calc(14px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom));
+  }
+  main { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .back { color: var(--dim); text-decoration: none; font-size: 14px; padding: 6px 2px; }
+  h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+  h1 span { color: var(--accent); }
+  .week { font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  video { width: 100%; max-width: 100%; border-radius: var(--radius-sm); background: #000; display: block; margin-bottom: 12px; }
+  .player-empty { text-align: center; padding: 20px 8px 14px; }
+  .player-empty p { font-size: 14px; color: var(--dim); }
+  .big-btn {
+    display: grid; gap: 2px; justify-items: center; width: 100%; padding: 15px;
+    border: none; border-radius: 10px; background: var(--accent); color: #141414;
+    font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .big-btn:active { transform: scale(0.985); }
+  .big-btn.ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); font-size: 14px; font-weight: 600; padding: 12px; }
+  #resumeBtn:not([hidden]) + .big-btn { margin-top: 8px; }
+  .resume-sub { font-size: 12px; font-weight: 500; opacity: 0.8; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .now { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .now-name { font-size: 13px; color: var(--dim); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rates { display: flex; gap: 5px; flex-shrink: 0; }
+  .rate {
+    padding: 5px 9px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .rate.on { background: var(--accent); border-color: var(--accent); color: #141414; }
+  .toast { margin-top: 10px; font-size: 13px; color: var(--accent); }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; }
+  .stat b { display: block; font-size: 24px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.3; }
+  .stat span { font-size: 12px; color: var(--dim); }
+  .sync { font-size: 12px; color: var(--muted); margin: 0 2px; }
+
+  .list-label { font-size: 12px; color: var(--dim); letter-spacing: 0.5px; margin: 4px 2px 0; }
+  .lecture { display: grid; gap: 7px; cursor: pointer; }
+  .lecture:active { background: var(--surface2); }
+  .lec-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .lec-name { font-size: 14px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lec-pct { font-size: 12px; color: var(--dim); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; border-radius: 3px; background: var(--surface2); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  .lec-bottom { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .lec-sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 0; }
+  .done-mark { color: var(--accent); }
+  .play-hint { color: var(--accent); font-weight: 600; }
+  .del-btn {
+    flex-shrink: 0; padding: 4px 9px; font: inherit; font-size: 11px; cursor: pointer;
+    background: none; border: 1px solid var(--border); border-radius: 7px; color: var(--muted);
+  }
+  .del-btn.armed { border-color: var(--danger); color: var(--danger); }
+  .note { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 2px 2px 0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="back" href="./index.html">&#8592; 확언</a>
+    <h1>경매 <span>강의</span></h1>
+    <div class="week" id="weekHead"></div>
+  </header>
+
+  <section class="card">
+    <video id="v" controls playsinline preload="metadata" hidden></video>
+    <div class="player-empty" id="emptyBox">
+      <p>강의 파일을 선택하면 지난 위치부터 이어서 재생되고,<br>들은 시간은 자동으로 기록돼요.</p>
+    </div>
+    <button class="big-btn" id="resumeBtn" hidden>
+      <span id="resumeTitle">&#9654; 이어서 재생</span>
+      <span class="resume-sub" id="resumeSub"></span>
+    </button>
+    <button class="big-btn ghost" id="openBtn">강의 파일 선택</button>
+    <div class="now" id="nowRow" hidden>
+      <div class="now-name" id="nowName"></div>
+      <div class="rates">
+        <button class="rate" data-r="1">1.0</button>
+        <button class="rate" data-r="1.2">1.2</button>
+        <button class="rate" data-r="1.5">1.5</button>
+      </div>
+    </div>
+    <div class="toast" id="toast" hidden></div>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><b id="todayMin">0분</b><span>오늘 들음</span></div>
+    <div class="stat"><b id="weekMin">0분</b><span>이번 주</span></div>
+  </section>
+  <p class="sync" id="syncNote"></p>
+
+  <p class="list-label">강의 목록 — 탭하면 이어서 재생</p>
+  <div id="list" style="display:grid; gap:10px;">
+    <p class="note">아직 기록이 없어요. 위에서 강의 파일을 고르면 여기에 진도가 쌓여요.</p>
+  </div>
+  <p class="note">이 폰에 담긴 강의는 탭 한 번으로 바로 재생돼요. 담겨 있지 않으면 파일 선택이 한 번 떠요 — 골라도 지난 위치는 그대로 이어져요.</p>
+</main>
+
+<input type="file" id="fileInput" multiple hidden>
+
+<script>
+'use strict';
+/* 경매 강의 플레이어 — 매일확언과 같은 집(같은 저장공간)에서 동작.
+   진도·들은시간: localStorage. 기기 보관: IndexedDB(lecture-store).
+   기록 전송: GitHub 토큰(aff.ghToken, 확언 설정과 공유)이 있으면 lecture-log.json으로 커밋 */
+
+var $ = function (id) { return document.getElementById(id); };
+var v = $('v');
+
+var LS = {
+  get: function (k, def) { try { var x = localStorage.getItem(k); return x == null ? def : JSON.parse(x); } catch (e) { return def; } },
+  set: function (k, val) { try { localStorage.setItem(k, JSON.stringify(val)); } catch (e) {} }
+};
+
+var GH_REPO = 'jungjw0225-design/daily-affirmation';
+var prog = LS.get('aff.lecProgress', {});   if (!prog || typeof prog !== 'object') prog = {};
+var days = LS.get('aff.lecDays', {});       if (!days || typeof days !== 'object') days = {};
+var noBlobPlay = LS.get('aff.noBlobPlay', false) === true;
+
+var cur = null, playKeyNow = null, playFromStore = false;
+var pendingSec = 0, lastT = null, flushing = false, wake = null;
+var storedMeta = {};
+var lastPush = 0;
+
+function dateKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function mmss(s) {
+  s = Math.max(0, Math.round(s));
+  var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = String(s % 60).padStart(2, '0');
+  return h ? h + ':' + String(m).padStart(2, '0') + ':' + ss : m + ':' + ss;
+}
+function mins(s) { return Math.round(s / 60) + '분'; }
+function hash(str) { var h = 5381; for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; return h.toString(36); }
+function fileKey(f) { return 'f' + hash(f.name + '_' + f.size); }
+
+/* ---------- IndexedDB (기기 보관) ---------- */
+var ldbP = null;
+function ldb() {
+  if (!ldbP) ldbP = new Promise(function (res, rej) {
+    var r = indexedDB.open('lecture-store', 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore('meta', { keyPath: 'key' }); r.result.createObjectStore('blobs'); };
+    r.onsuccess = function () { res(r.result); };
+    r.onerror = function () { rej(r.error); };
+  });
+  return ldbP;
+}
+function ltx(store, mode, fn) {
+  return ldb().then(function (d) {
+    return new Promise(function (res, rej) {
+      var t = d.transaction(store, mode);
+      var q = fn(t.objectStore(store));
+      t.oncomplete = function () { res(q && q.result); };
+      t.onerror = function () { rej(t.error); };
+      t.onabort = function () { rej(t.error || new Error('abort')); };
+    });
+  });
+}
+function metaAll() { return ltx('meta', 'readonly', function (s) { return s.getAll(); }); }
+function metaPut(m) { return ltx('meta', 'readwrite', function (s) { return s.put(m); }); }
+function metaDel(k) { return ltx('meta', 'readwrite', function (s) { return s.delete(k); }); }
+function blobGet(k) { return ltx('blobs', 'readonly', function (s) { return s.get(k); }); }
+function blobPut(k, b) { return ltx('blobs', 'readwrite', function (s) { return s.put(b, k); }); }
+function blobDel(k) { return ltx('blobs', 'readwrite', function (s) { return s.delete(k); }); }
+
+/* ---------- 화면 ---------- */
+function weekDates() {
+  var out = [], d = new Date();
+  var dow = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - dow);
+  for (var i = 0; i < 7; i++) { out.push(dateKey(d)); d.setDate(d.getDate() + 1); }
+  return out;
+}
+function renderStats() {
+  var today = dateKey(new Date());
+  var todaySec = (days[today] || 0) + pendingSec;
+  var weekSec = pendingSec;
+  weekDates().forEach(function (k) { weekSec += days[k] || 0; });
+  $('todayMin').textContent = mins(todaySec);
+  $('weekMin').textContent = mins(weekSec);
+  $('weekHead').textContent = weekSec > 0 ? '이번 주 ' + mins(weekSec) : '';
+}
+function syncNote(msg) { $('syncNote').textContent = msg || ''; }
+
+function latestKey() {
+  var best = null, bestT = -1, inc = null, incT = -1;
+  Object.keys(prog).forEach(function (k) {
+    var p = prog[k], t = Number(p.updatedAt) || 0;
+    if (t > bestT) { bestT = t; best = k; }
+    if (p.completed !== true && t > incT) { incT = t; inc = k; }
+  });
+  return inc || best;
+}
+function renderResume() {
+  var k = latestKey();
+  var show = !cur && !!k && v.hidden;
+  $('resumeBtn').hidden = !show;
+  if (v.hidden) $('emptyBox').hidden = show;
+  if (show) {
+    var p = prog[k];
+    $('resumeBtn').dataset.key = k;
+    var pos = Number(p.position) || 0;
+    var oneTap = !!storedMeta[k] && !noBlobPlay;
+    $('resumeTitle').textContent = p.completed === true ? '▶ 다시 재생' : '▶ 이어서 재생';
+    $('resumeSub').textContent = String(p.name || k)
+      + (pos > 0 && p.completed !== true ? ' · ' + mmss(pos) + '부터' : '')
+      + (oneTap ? '' : ' · 파일 선택 필요');
+  }
+}
+function renderList() {
+  var list = $('list');
+  var keys = {};
+  Object.keys(prog).forEach(function (k) { keys[k] = 1; });
+  Object.keys(storedMeta).forEach(function (k) { keys[k] = 1; });
+  var rows = Object.keys(keys).map(function (key) {
+    var p = prog[key] || {};
+    var m = storedMeta[key];
+    return { key: key, name: String(p.name || (m && m.name) || key), p: p, stored: !!m && !noBlobPlay };
+  }).sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); });
+  list.textContent = '';
+  if (!rows.length) {
+    var el = document.createElement('p');
+    el.className = 'note';
+    el.textContent = '아직 기록이 없어요. 위에서 강의 파일을 고르면 여기에 진도가 쌓여요.';
+    list.appendChild(el);
+    renderResume();
+    return;
+  }
+  rows.forEach(function (r) {
+    var dur = Number(r.p.duration) || 0;
+    var pos = Number(r.p.position) || 0;
+    var pct = dur ? Math.min(100, Math.round(pos / dur * 100)) : 0;
+    var done = r.p.completed === true || (dur > 0 && dur - pos < 20);
+
+    var card = document.createElement('div');
+    card.className = 'card lecture';
+
+    var top = document.createElement('div'); top.className = 'lec-top';
+    var nm = document.createElement('div'); nm.className = 'lec-name'; nm.textContent = r.name;
+    var pc = document.createElement('div'); pc.className = 'lec-pct';
+    pc.textContent = done ? '완료' : (dur ? pct + '%' : '');
+    if (done) pc.classList.add('done-mark');
+    top.appendChild(nm); top.appendChild(pc);
+
+    var bar = document.createElement('div'); bar.className = 'bar';
+    var fill = document.createElement('i'); fill.style.width = (done ? 100 : pct) + '%';
+    bar.appendChild(fill);
+
+    var bottom = document.createElement('div'); bottom.className = 'lec-bottom';
+    var sub = document.createElement('div'); sub.className = 'lec-sub';
+    var where = done ? '끝까지 들었어요' : (pos > 0 ? mmss(pos) + (dur ? ' / ' + mmss(dur) : '') + '부터' : '처음부터');
+    if (r.stored) {
+      var hint = document.createElement('span'); hint.className = 'play-hint'; hint.textContent = '▶ 바로 재생';
+      sub.appendChild(hint);
+      sub.appendChild(document.createTextNode(' · ' + where));
+    } else {
+      sub.textContent = '탭하면 파일 선택 — ' + (done ? '완료' : where);
+    }
+    bottom.appendChild(sub);
+
+    if (r.stored) {
+      var del = document.createElement('button');
+      del.className = 'del-btn';
+      del.textContent = '보관 해제';
+      del.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!del.classList.contains('armed')) {
+          del.classList.add('armed');
+          del.textContent = '한 번 더 누르면 해제';
+          setTimeout(function () { del.classList.remove('armed'); del.textContent = '보관 해제'; }, 3000);
+          return;
+        }
+        blobDel(r.key).catch(function () {});
+        metaDel(r.key).catch(function () {});
+        delete storedMeta[r.key];
+        renderList();
+        showToast('보관을 해제했어요. 진도 기록은 그대로예요.');
+      });
+      bottom.appendChild(del);
+    }
+
+    card.appendChild(top); card.appendChild(bar); card.appendChild(bottom);
+    card.addEventListener('click', function () { playKey(r.key); });
+    list.appendChild(card);
+  });
+  renderResume();
+}
+
+function showToast(msg) {
+  var t = $('toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(function () { t.hidden = true; }, 6000);
+}
+
+/* ---------- 기록 저장 + GitHub 전송 ---------- */
+function ghToken() {
+  var t = LS.get('aff.ghToken', '');
+  return typeof t === 'string' ? t.trim() : '';
+}
+function saveLocal() {
+  LS.set('aff.lecProgress', prog);
+  LS.set('aff.lecDays', days);
+}
+async function pushLog(force) {
+  var token = ghToken();
+  if (!token) { syncNote('기록은 이 폰에만 저장 중 — 확언 설정에 GitHub 토큰을 넣으면 제가 읽을 수 있게 전송돼요'); return; }
+  if (!force && Date.now() - lastPush < 180000) return;
+  try {
+    var url = 'https://api.github.com/repos/' + GH_REPO + '/contents/lecture-log.json';
+    var h = { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' };
+    var sha = null;
+    var r = await fetch(url + '?ref=main', { headers: h });
+    if (r.status === 200) sha = (await r.json()).sha;
+    else if (r.status !== 404) throw new Error('read');
+    var payload = JSON.stringify({ updatedAt: new Date().toISOString(), days: days, progress: prog }, null, 2) + '\n';
+    var body = { message: '강의 진도 기록', branch: 'main', content: btoa(unescape(encodeURIComponent(payload))) };
+    if (sha) body.sha = sha;
+    var w = await fetch(url, { method: 'PUT', headers: h, body: JSON.stringify(body), keepalive: true });
+    if (!w.ok) throw new Error('write');
+    lastPush = Date.now();
+    syncNote('기록 전송됨 ✓ (제가 읽을 수 있어요)');
+  } catch (e) {
+    syncNote('기록 전송 실패 — 폰에는 저장돼 있고 다음에 다시 보내요');
+  }
+}
+
+async function flush(force) {
+  if (!cur || flushing) return;
+  if (!force && pendingSec < 20) return;
+  flushing = true;
+  try {
+    var pos = v.currentTime || 0;
+    var today = dateKey(new Date());
+    var add = pendingSec; pendingSec = 0;
+    var ended = cur.duration > 0 && cur.duration - pos < 20;
+    var prev = prog[cur.key] || {};
+    prog[cur.key] = {
+      name: cur.name, size: cur.size, duration: cur.duration,
+      position: pos, completed: ended || prev.completed === true,
+      updatedAt: Date.now()
+    };
+    if (add > 0.5) days[today] = (days[today] || 0) + add;
+    saveLocal();
+    renderList();
+    renderStats();
+    if (force) pushLog(false);
+  } finally { flushing = false; }
+}
+
+/* ---------- 재생 ---------- */
+async function startPlayback(key, name, size, blob, fromStore) {
+  await flush(true);
+  cur = null; lastT = null; pendingSec = 0;
+  playKeyNow = key; playFromStore = !!fromStore;
+  if (v.src && v.src.indexOf('blob:') === 0) { try { URL.revokeObjectURL(v.src); } catch (e) {} }
+  v.src = URL.createObjectURL(blob);
+  v.hidden = false;
+  $('resumeBtn').hidden = true;
+  $('emptyBox').hidden = true;
+  $('nowRow').hidden = false;
+  $('nowName').textContent = name;
+  $('openBtn').textContent = '다른 강의 선택';
+  v.addEventListener('loadedmetadata', function onMeta() {
+    v.removeEventListener('loadedmetadata', onMeta);
+    cur = { key: key, name: name, size: size, duration: v.duration || 0 };
+    var pos = Number(prog[key] && prog[key].position) || 0;
+    if (pos > 15 && cur.duration && pos < cur.duration - 10) {
+      v.currentTime = Math.max(0, pos - 3);
+      showToast(mmss(pos) + ' 지점부터 이어서 재생해요');
+    }
+    v.playbackRate = rate;
+    v.play().catch(function () {});
+    if ('mediaSession' in navigator) {
+      try { navigator.mediaSession.metadata = new MediaMetadata({ title: name, artist: '경매 강의' }); } catch (e) {}
+    }
+  });
+}
+
+function playKey(key) {
+  var m = storedMeta[key];
+  if (m && !noBlobPlay) {
+    blobGet(key).then(function (b) {
+      if (b) startPlayback(key, m.name, m.size, b, true);
+      else { delete storedMeta[key]; renderList(); showToast('파일 선택에서 같은 강의를 고르면 지난 위치부터 이어져요'); }
+    });
+    return;
+  }
+  showToast('파일 선택에서 같은 강의를 고르면 지난 위치부터 이어져요');
+  $('fileInput').click();
+}
+
+/* 파일 선택 → 즉시 재생 (복사 대기 없음). 보관은 뒤에서 조용히 시도 */
+async function importFiles(files) {
+  var first = files[0];
+  if (first) await startPlayback(fileKey(first), first.name, first.size, first, false);
+  if (noBlobPlay) return;
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i];
+    var key = fileKey(f);
+    if (storedMeta[key]) continue;
+    try {
+      await blobPut(key, f);
+      await metaPut({ key: key, name: f.name, size: f.size, addedAt: Date.now() });
+      storedMeta[key] = { name: f.name, size: f.size };
+      renderList();
+    } catch (e) { break; }
+  }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+}
+
+/* ---------- 이벤트 ---------- */
+v.addEventListener('timeupdate', function () {
+  var t = v.currentTime;
+  if (lastT != null && !v.paused && !v.seeking) {
+    var d = t - lastT;
+    if (d > 0 && d < 3) pendingSec += d;
+  }
+  lastT = t;
+  if (pendingSec >= 20) flush(false);
+});
+v.addEventListener('seeking', function () { lastT = null; });
+v.addEventListener('pause', function () { flush(true); });
+v.addEventListener('ended', function () { flush(true); pushLog(true); });
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden') { flush(true); pushLog(true); }
+});
+v.addEventListener('error', function () {
+  if (!v.error || !playKeyNow) return;
+  if (playFromStore) {
+    playFromStore = false;
+    noBlobPlay = true;
+    LS.set('aff.noBlobPlay', true);
+    blobDel(playKeyNow).catch(function () {});
+    metaDel(playKeyNow).catch(function () {});
+    delete storedMeta[playKeyNow];
+    renderList();
+    showToast('저장본 재생이 안 되는 기기예요 — "다른 강의 선택"으로 파일을 고르면 지난 위치부터 이어져요');
+  } else {
+    showToast('이 파일이 재생되지 않아요. 파일 이름 끝(확장자)을 알려주시면 방법을 찾을게요.');
+  }
+});
+v.addEventListener('play', function () {
+  if (navigator.wakeLock && navigator.wakeLock.request) {
+    navigator.wakeLock.request('screen').then(function (w) { wake = w; }).catch(function () {});
+  }
+});
+v.addEventListener('pause', function () { try { wake && wake.release(); } catch (e) {} wake = null; });
+
+var rate = Number(LS.get('aff.lecRate', 1)) || 1;
+var rateBtns = document.querySelectorAll('.rate');
+function paintRate() { rateBtns.forEach(function (b) { b.classList.toggle('on', Number(b.dataset.r) === rate); }); }
+rateBtns.forEach(function (b) {
+  b.addEventListener('click', function () {
+    rate = Number(b.dataset.r); v.playbackRate = rate; paintRate();
+    LS.set('aff.lecRate', rate);
+  });
+});
+paintRate();
+
+$('resumeBtn').addEventListener('click', function () {
+  var k = $('resumeBtn').dataset.key;
+  if (k) playKey(k);
+});
+$('openBtn').addEventListener('click', function () { $('fileInput').click(); });
+$('fileInput').addEventListener('change', function () {
+  var files = Array.prototype.slice.call(this.files || []);
+  this.value = '';
+  if (files.length) importFiles(files);
+});
+
+/* ---------- 초기화 ---------- */
+renderStats();
+renderList();
+metaAll().then(function (arr) {
+  (arr || []).forEach(function (m) { storedMeta[m.key] = { name: m.name, size: m.size }; });
+  renderList();
+}).catch(function () {});
+/* 초기 안내만 — 전송은 재생 흐름(일시정지·종료·화면 이탈)에서만 */
+if (!ghToken()) syncNote('기록은 이 폰에만 저장 중 — 확언 설정에 GitHub 토큰을 넣으면 제가 읽을 수 있게 전송돼요');
+</script>
+</body>
+</html>
