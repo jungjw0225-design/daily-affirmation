@@ -195,16 +195,14 @@
   .pledge-del { width: 36px; height: 42px; border: none; background: none; color: var(--text-dim); font-size: 20px; cursor: pointer; flex-shrink: 0; }
 
   /* ---------- 비전보드 탭 ---------- */
-  .board-top {
-    flex-shrink: 0; padding: 4px 20px 12px;
-    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  }
-  .board-top .ctl-btn { padding: 9px 16px; }
+  .board-controls { padding-top: 12px; }
   .ctl-btn:disabled { opacity: 0.35; transform: none; cursor: default; }
   .toggle {
     display: inline-flex; align-items: center; gap: 7px;
     font-size: 13px; color: var(--text-dim); cursor: pointer; user-select: none;
   }
+  .toggle-bar { justify-content: center; gap: 10px; font-size: 14px; line-height: normal; }
+  .toggle-bar input { margin: -3px 0; }
   .toggle input { appearance: none; -webkit-appearance: none; width: 38px; height: 23px; border-radius: 23px;
     background: var(--surface2); border: 1px solid var(--border); position: relative; cursor: pointer; flex-shrink: 0; }
   .toggle input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px;
@@ -440,7 +438,7 @@
         <button class="rate-btn" data-rate="1.0">1.0</button>
         <button class="rate-btn" data-rate="1.2">1.2</button>
       </div>
-      <button class="ctl-btn" id="playBtn">자동 낭독</button>
+      <button class="ctl-btn" id="playBtn">재생</button>
       <button class="ctl-btn ghost" id="stopBtn" hidden>정지</button>
     </div>
 
@@ -450,11 +448,6 @@
 
   <!-- 비전보드 탭 -->
   <section class="tabc" id="tab-board">
-    <div class="board-top">
-      <button class="ctl-btn ghost" id="addPhotoBtn">사진 추가</button>
-      <button class="ctl-btn" id="playShowBtn">재생</button>
-      <label class="toggle tts-only"><input type="checkbox" id="slideTtsChk"><span>문장 읽어주기</span></label>
-    </div>
     <div class="board-empty" id="boardEmpty" hidden>
       <p class="empty-title">비전보드가 비어 있어요</p>
       <p class="empty-sub">이루고 싶은 모습이 담긴 사진을 추가해 보세요. 사진마다 문장을 붙일 수 있어요.</p>
@@ -463,6 +456,17 @@
     <div class="board-scroll" id="boardScroll">
       <div class="board-grid" id="boardGrid"></div>
     </div>
+    <!-- 확언 탭과 같은 배열: 속도·재생 줄 + 긴 버튼 2개 (재생 버튼이 두 탭에서 같은 자리) -->
+    <div class="recite-controls board-controls">
+      <div class="rate-presets tts-only">
+        <button class="rate-btn" data-rate="0.8">0.8</button>
+        <button class="rate-btn" data-rate="1.0">1.0</button>
+        <button class="rate-btn" data-rate="1.2">1.2</button>
+      </div>
+      <button class="ctl-btn" id="playShowBtn">재생</button>
+    </div>
+    <label class="reasons-bar toggle toggle-bar tts-only"><span>문장 읽어주기</span><input type="checkbox" id="slideTtsChk"></label>
+    <button class="reasons-bar" id="addPhotoBtn">사진 추가</button>
   </section>
 
   <!-- 기록 탭 -->
@@ -619,7 +623,7 @@
 
 var $ = function (id) { return document.getElementById(id); };
 
-var APP_VER = '2026-12-25.2';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
+var APP_VER = '2026-12-25.3';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
 
 /* ---------- 저장소 ---------- */
 var LS = {
