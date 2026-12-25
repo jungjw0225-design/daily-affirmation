@@ -178,9 +178,15 @@
   /* ---------- 다짐 탭 ---------- */
   .pledge-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; padding: 14px 26px 22px; }
   .pledge-inner { margin: auto; width: 100%; text-align: center; font-family: var(--serif); }   /* auto 마진 = 넘치면 위가 안 잘림 */
-  .pledge-fixed { font-size: 26px; font-weight: 700; line-height: 1.6; color: var(--accent); text-wrap: balance; }
+  .pledge-fixed { font-size: clamp(20px, 6.2vw, 25px); font-weight: 700; line-height: 1.6; color: var(--accent); text-wrap: balance; }
   .pledge-list p { font-size: 18px; font-weight: 500; line-height: 1.55; padding: 13px 0; text-wrap: balance; }
   .pledge-fixed:not([hidden]) + .pledge-list:not(:empty) { margin-top: 26px; padding-top: 13px; border-top: 1px solid var(--border); }
+  .pledge-fixed span { display: inline-block; }   /* 쉼표에서 먼저 줄이 나뉘게 */
+  @media (max-height: 640px) {
+    .pledge-scroll { padding: 6px 22px 12px; }
+    .pledge-list p { font-size: 17px; padding: 8px 0; }
+    .pledge-fixed:not([hidden]) + .pledge-list:not(:empty) { margin-top: 14px; padding-top: 8px; }
+  }
   /* 설정의 번호 목록 — 번호는 CSS가 매겨서 지우거나 추가해도 순서대로 이어짐 */
   .pledge-rows { counter-reset: pl; }
   .pledge-row { counter-increment: pl; display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
@@ -613,7 +619,7 @@
 
 var $ = function (id) { return document.getElementById(id); };
 
-var APP_VER = '2026-12-25.1';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
+var APP_VER = '2026-12-25.2';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
 
 /* ---------- 저장소 ---------- */
 var LS = {
@@ -830,7 +836,13 @@ function renderPledge() {
   var empty = !eff.pledgeFixed && eff.pledges.length === 0;
   $('pledgeEmpty').hidden = !(empty && repoSentencesSettled);
   $('pledgeArea').hidden = empty;
-  $('pledgeFixed').textContent = eff.pledgeFixed;
+  $('pledgeFixed').textContent = '';
+  eff.pledgeFixed.replace(/,\s+/g, ',\n').split('\n').forEach(function (t, i) {
+    if (i) $('pledgeFixed').appendChild(document.createTextNode(' '));
+    var sp = document.createElement('span');
+    sp.textContent = t;
+    $('pledgeFixed').appendChild(sp);
+  });
   $('pledgeFixed').hidden = !eff.pledgeFixed;
   var box = $('pledgeList');
   box.textContent = '';
@@ -1759,18 +1771,23 @@ $('addPledgeBtn').addEventListener('click', function () {
   updatePledgeCount(); fitRow(t); t.focus();
 });
 
+function fillSentenceForm(d) {
+  $('taMorning').value = d.morning.join('\n');
+  $('taReasons').value = d.reasons.join('\n');
+  $('taPledgeFixed').value = d.pledgeFixed;
+  $('pledgeRows').textContent = '';
+  d.pledges.forEach(addPledgeRow);
+  updatePledgeCount();
+  settingsSnapshot = JSON.stringify(readSentenceForm());
+  document.querySelectorAll('textarea.one').forEach(fitRow);
+}
+
 function openSettings() {
   stopPlay();   /* 낭독 중 설정 진입 시 정지 — 미리 듣기와 발화가 얽혀 멈추는 문제 방지 */
   var eff = effectiveSentences();   /* 로컬이 비어 있으면 저장소 기본 문장을 보여줌 */
-  $('taMorning').value = eff.morning.join('\n');
-  $('taReasons').value = eff.reasons.join('\n');
+  fillSentenceForm(eff);
   $('ghToken').value = ghToken();
   $('lectureUrl').value = LS.get('aff.lectureUrl', '') || '';
-  $('taPledgeFixed').value = eff.pledgeFixed;
-  $('pledgeRows').textContent = '';
-  eff.pledges.forEach(addPledgeRow);
-  updatePledgeCount();
-  settingsSnapshot = JSON.stringify(readSentenceForm());
   $('savedMsg').hidden = true;
   $('slideTtsChk').checked = !!settings.slideTts;
   $('exportPhotosChk').checked = !!settings.exportPhotos;
@@ -1802,13 +1819,28 @@ $('ghToken').addEventListener('change', function () {
 });
 
 /* sentences.json을 main 브랜치에 커밋 — 성공하면 Pages가 1~2분 안에 재배포 */
-function saveSentencesToRepo(data) {
+/* 설정에서 실제로 고친 칸만 반영 — 옛 사본을 보며 저장해도 저장소의 다른 문장이 지워지지 않게.
+   같은 칸이 다른 곳에서도 바뀌었으면 덮어쓰지 않고 멈춤 */
+function mergeSentences(base, form, cur) {
+  var out = {};
+  Object.keys(form).forEach(function (k) {
+    var b = JSON.stringify(base[k]), f = JSON.stringify(form[k]), c = JSON.stringify(cur[k]);
+    if (f === b) out[k] = cur[k];
+    else if (c === b || c === f) out[k] = form[k];
+    else throw new Error('conflict');
+  });
+  return out;
+}
+function saveSentencesToRepo(form, base) {
+  var data;
   var url = 'https://api.github.com/repos/' + GH_REPO + '/contents/sentences.json';
   var headers = { 'Authorization': 'Bearer ' + ghToken(), 'Accept': 'application/vnd.github+json' };
   return fetch(url + '?ref=main', { headers: headers }).then(function (r) {
     if (!r.ok) throw new Error('read ' + r.status);
     return r.json();
   }).then(function (cur) {
+    var now = JSON.parse(decodeURIComponent(escape(atob(cur.content.replace(/\s/g, '')))));
+    data = mergeSentences(base, form, normSentences(now));
     var json = JSON.stringify(data, null, 2) + '\n';
     var b64 = btoa(unescape(encodeURIComponent(json)));
     return fetch(url, {
@@ -1818,6 +1850,7 @@ function saveSentencesToRepo(data) {
     });
   }).then(function (r) {
     if (!r || !r.ok) throw new Error('write ' + (r && r.status));
+    return data;
   });
 }
 
@@ -1830,11 +1863,12 @@ $('saveSentencesBtn').addEventListener('click', function () {
   var m = $('savedMsg');
   m.textContent = '저장소에 저장 중…';
   m.hidden = false;
-  saveSentencesToRepo(parsed).then(function () {
-    repoSentences = parsed;
-    sentences = parsed;
-    LS.set('aff.sentences', parsed);
-    settingsSnapshot = JSON.stringify(parsed);
+  saveSentencesToRepo(parsed, JSON.parse(settingsSnapshot)).then(function (saved) {
+    repoSentences = saved;
+    sentences = saved;
+    LS.set('aff.sentences', saved);
+    if (JSON.stringify(readSentenceForm()) === JSON.stringify(parsed)) fillSentenceForm(saved);
+    else settingsSnapshot = JSON.stringify(saved);   /* 저장 중에 더 고친 내용은 그대로 둠 */
     stopPlay();
     if (recite.set === 'reasons' && effectiveSentences().reasons.length === 0) recite.set = 'morning';
     recite.idx = 0; recite.done = false;
@@ -1843,8 +1877,12 @@ $('saveSentencesBtn').addEventListener('click', function () {
     warmFonts();
     m.textContent = '모든 기기에 저장했어요 — 다른 기기는 1~2분 뒤 반영';
     setTimeout(function () { m.hidden = true; }, 4000);
-  }).catch(function () {
+  }).catch(function (e) {
     m.hidden = true;
+    if (e && e.message === 'conflict') {
+      alert('다른 기기에서 같은 칸을 먼저 고쳤어요. 덮어쓰지 않고 멈췄어요.\n고친 문장을 복사해 두고, 앱을 다시 열어 최신 문장에 넣어 주세요.');
+      return;
+    }
     alert('저장소 저장에 실패했어요. 인터넷 연결과 토큰이 올바른지 확인해 주세요.\n(토큰 만료 시 새로 만들어 다시 등록)');
   });
 });

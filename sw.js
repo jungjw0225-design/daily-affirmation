@@ -1,7 +1,7 @@
 /* 매일 확언 — 오프라인 캐시 서비스워커 */
 'use strict';
 
-var CACHE = 'aff-cache-v2';
+var CACHE = 'aff-cache-v3';
 var CORE = ['./', './index.html', './player.html', './icon.png'];
 
 self.addEventListener('install', function (e) {
