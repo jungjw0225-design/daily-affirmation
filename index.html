@@ -175,6 +175,19 @@
   .btn.ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
   .btn.small { width: auto; padding: 12px 26px; font-size: 14px; margin-top: 8px; }
 
+  /* ---------- 다짐 탭 ---------- */
+  .pledge-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; padding: 14px 26px 22px; }
+  .pledge-inner { margin: auto; width: 100%; text-align: center; font-family: var(--serif); }   /* auto 마진 = 넘치면 위가 안 잘림 */
+  .pledge-fixed { font-size: 26px; font-weight: 700; line-height: 1.6; color: var(--accent); text-wrap: balance; }
+  .pledge-list p { font-size: 18px; font-weight: 500; line-height: 1.55; padding: 13px 0; text-wrap: balance; }
+  .pledge-fixed:not([hidden]) + .pledge-list:not(:empty) { margin-top: 26px; padding-top: 13px; border-top: 1px solid var(--border); }
+  /* 설정의 번호 목록 — 번호는 CSS가 매겨서 지우거나 추가해도 순서대로 이어짐 */
+  .pledge-rows { counter-reset: pl; }
+  .pledge-row { counter-increment: pl; display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+  .pledge-row::before { content: counter(pl); width: 22px; padding-top: 11px; font-size: 13px; color: var(--text-dim); text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  textarea.one { min-height: 0; resize: none; overflow: hidden; padding: 9px 12px; line-height: 1.6; display: block; }
+  .pledge-del { width: 36px; height: 42px; border: none; background: none; color: var(--text-dim); font-size: 20px; cursor: pointer; flex-shrink: 0; }
+
   /* ---------- 비전보드 탭 ---------- */
   .board-top {
     flex-shrink: 0; padding: 4px 20px 12px;
@@ -374,11 +387,26 @@
 </header>
 
 <main>
-  <!-- 낭송 탭 -->
-  <section class="tabc active" id="tab-recite">
+  <!-- 다짐 탭: 고정 문장 1개 + 그날의 문장 5개 -->
+  <section class="tabc active" id="tab-pledge">
+    <div class="recite-empty" id="pledgeEmpty" hidden>
+      <p class="empty-title">아직 다짐이 없어요</p>
+      <p class="empty-sub">설정에서 다짐을 추가하면 여기에 나와요.</p>
+      <button class="btn small" id="pledgeSettingsBtn">설정에서 입력</button>
+    </div>
+    <div class="pledge-scroll" id="pledgeArea" hidden>
+      <div class="pledge-inner">
+        <p class="pledge-fixed" id="pledgeFixed"></p>
+        <div class="pledge-list" id="pledgeList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 확언 탭 (예전 이름: 낭송) -->
+  <section class="tabc" id="tab-recite">
     <div class="recite-empty" id="reciteEmpty" hidden>
       <p class="empty-title">아직 아침 확언이 없어요</p>
-      <p class="empty-sub">설정에서 문장을 한 줄에 하나씩 입력하면 여기서 낭송할 수 있어요.</p>
+      <p class="empty-sub">설정에서 문장을 한 줄에 하나씩 입력하면 여기서 읽을 수 있어요.</p>
       <button class="btn small" id="goSettingsBtn">설정에서 입력</button>
     </div>
 
@@ -393,9 +421,9 @@
         <path d="M12 38 A21 21 0 0 1 54 38 Z" fill="#f5c542"/>
         <line x1="3" y1="38" x2="63" y2="38" stroke="#f5c542" stroke-width="3.5" stroke-linecap="round"/>
       </svg>
-      <div class="done-big" id="doneBig">오늘 낭송을 마쳤어요</div>
+      <div class="done-big" id="doneBig">오늘 확언을 마쳤어요</div>
       <div class="done-date" id="doneDate"></div>
-      <div class="done-note" id="doneNote">기록에 "아침 낭송" 체크를 남겼어요</div>
+      <div class="done-note" id="doneNote">기록에 "아침 확언" 체크를 남겼어요</div>
       <button class="btn ghost small" id="againBtn">다시 읽기</button>
       <button class="btn ghost small" id="backToMorningBtn" hidden>아침 확언으로</button>
     </div>
@@ -438,7 +466,7 @@
         <div class="card-label" id="todayLabel"></div>
         <button class="check-row" id="chkRecite">
           <span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 10 18 19.5 6.5"/></svg></span>
-          <span>아침 낭송</span>
+          <span>아침 확언</span>
         </button>
         <button class="check-row" id="chkAction">
           <span class="chk"><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5 10 18 19.5 6.5"/></svg></span>
@@ -447,7 +475,7 @@
         <div class="action-note" id="actionNote" hidden></div>
       </div>
       <div class="card">
-        <div class="card-label">연속 낭송</div>
+        <div class="card-label">연속 확언</div>
         <div class="streak-row"><span class="streak-num" id="streakNum">0</span><span class="streak-unit">일</span></div>
         <div class="streak-note" id="streakNote"></div>
       </div>
@@ -455,16 +483,20 @@
         <div class="card-label">최근 4주</div>
         <div class="week-head"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div>
         <div class="hist-grid" id="histGrid"></div>
-        <div class="legend">칸 채움 = 아침 낭송 · 점 = 5분 실행</div>
+        <div class="legend">칸 채움 = 아침 확언 · 점 = 5분 실행</div>
       </div>
     </div>
   </section>
 </main>
 
 <nav class="tabbar">
-  <button class="tabbtn active" data-tab="recite">
+  <button class="tabbtn active" data-tab="pledge">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M7.8 12.4 10.8 15.4 16.4 9.4"/></svg>
+    <span>다짐</span>
+  </button>
+  <button class="tabbtn" data-tab="recite">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 11h16M4 16h9"/></svg>
-    <span>낭송</span>
+    <span>확언</span>
   </button>
   <button class="tabbtn" data-tab="board">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.5"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.5"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.5"/></svg>
@@ -486,10 +518,17 @@
     <div style="width:38px"></div>
   </header>
   <div class="settings-body">
-    <h2>문장</h2>
+    <h2>다짐</h2>
+    <label class="field-label" for="taPledgeFixed">항상 나오는 문장</label>
+    <textarea class="one" id="taPledgeFixed" rows="1"></textarea>
+    <div class="field-label" id="pledgeCount"></div>
+    <div class="pledge-rows" id="pledgeRows"></div>
+    <button class="btn ghost" id="addPledgeBtn">다짐 추가</button>
+
+    <h2>확언</h2>
     <label class="field-label" for="taMorning">아침 확언 — 한 줄에 한 문장</label>
     <textarea id="taMorning" rows="8" placeholder="나는 매일 조금씩 나아지고 있다&#10;나는 내 시간의 주인이다"></textarea>
-    <label class="field-label" for="taReasons">지칠 때 읽는 이유 — 비워두면 낭송 탭에서 숨겨져요</label>
+    <label class="field-label" for="taReasons">지칠 때 읽는 이유 — 비워두면 확언 탭에서 숨겨져요</label>
     <textarea id="taReasons" rows="5" placeholder="이걸 시작한 이유를 적어두세요"></textarea>
     <button class="btn" id="saveSentencesBtn">문장 저장 — 모든 기기에 반영</button>
     <p class="saved-msg" id="savedMsg" hidden>저장했어요</p>
@@ -513,7 +552,7 @@
     </div>
 
     <h2>5분 실행</h2>
-    <label class="field-label" for="lectureUrl">바로가기 링크 — 낭송 탭에 "강의 바로 열기" 버튼이 생겨요</label>
+    <label class="field-label" for="lectureUrl">바로가기 링크 — 확언 탭에 "강의 바로 열기" 버튼이 생겨요</label>
     <input type="text" id="lectureUrl" placeholder="마이박스 공유 링크나 유튜브 주소 붙여넣기" autocomplete="off">
     <p class="hint-line">마이박스 앱에서 강의 폴더의 ⋯ → 공유 → 링크 복사 후 여기에 붙여넣으면, 매일 찾아 들어갈 필요 없이 탭 한 번으로 열려요. 링크는 이 기기에만 저장돼요.</p>
 
@@ -574,7 +613,7 @@
 
 var $ = function (id) { return document.getElementById(id); };
 
-var APP_VER = '2026-12-21.1';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
+var APP_VER = '2026-12-25.1';   /* 설정 화면에 표시 — 업데이트 반영 여부 확인용. 배포 때마다 올림 */
 
 /* ---------- 저장소 ---------- */
 var LS = {
@@ -589,41 +628,50 @@ var LS = {
 
 var DEFAULT_SETTINGS = { voiceURI: '', rate: 1.0, slideTts: true, exportPhotos: true };
 
-var sentences = LS.get('aff.sentences', { morning: [], reasons: [] });
-if (!sentences || typeof sentences !== 'object') sentences = { morning: [], reasons: [] };
-if (!Array.isArray(sentences.morning)) sentences.morning = [];
-if (!Array.isArray(sentences.reasons)) sentences.reasons = [];
+/* 문장 묶음을 항상 같은 모양으로 정리 (다짐이 없던 예전 데이터도 그대로 열림) */
+function normSentences(d) {
+  d = (d && typeof d === 'object') ? d : {};
+  var clean = function (a) {
+    return Array.isArray(a)
+      ? a.map(function (s) { return String(s).trim(); }).filter(function (s) { return s.length > 0; })
+      : [];
+  };
+  return {
+    pledgeFixed: typeof d.pledgeFixed === 'string' ? d.pledgeFixed.trim() : '',
+    pledges: clean(d.pledges),
+    morning: clean(d.morning),
+    reasons: clean(d.reasons)
+  };
+}
+var sentences = normSentences(LS.get('aff.sentences', null));
 
 /* 저장소(sentences.json)가 문장의 원본 — 모든 기기 동일.
    로컬(aff.sentences)은 오프라인·로딩 전에 보여주는 사본 */
-var repoSentences = { morning: [], reasons: [] };
+var repoSentences = normSentences(null);
 var repoSentencesSettled = false;   /* 로딩이 끝나기 전엔 '문장 없어요' 안내를 띄우지 않기 위한 플래그 */
 function effectiveSentences() {
-  var repoHas = repoSentences.morning.length > 0 || repoSentences.reasons.length > 0;
+  var repoHas = repoSentences.morning.length > 0 || repoSentences.reasons.length > 0 ||
+    repoSentences.pledges.length > 0 || !!repoSentences.pledgeFixed;
   return repoHas ? repoSentences : sentences;
 }
 function loadRepoSentences() {
   try {
-    if (typeof fetch !== 'function') { repoSentencesSettled = true; renderRecite(); return; }
+    if (typeof fetch !== 'function') { repoSentencesSettled = true; renderPledge(); renderRecite(); return; }
     fetch('sentences.json', { cache: 'no-cache' }).then(function (r) {
       if (!r || !r.ok) return null;
       return r.json();
     }).then(function (d) {
       if (d && typeof d === 'object') {
-        var clean = function (a) {
-          return Array.isArray(a)
-            ? a.map(function (s) { return String(s).trim(); }).filter(function (s) { return s.length > 0; })
-            : [];
-        };
-        repoSentences = { morning: clean(d.morning), reasons: clean(d.reasons) };
+        repoSentences = normSentences(d);
         sentences = repoSentences;                 /* 오프라인용 사본 갱신 */
         LS.set('aff.sentences', repoSentences);
       }
       repoSentencesSettled = true;
+      renderPledge();
       renderRecite();
       warmFonts();
-    }).catch(function () { repoSentencesSettled = true; renderRecite(); });
-  } catch (e) { repoSentencesSettled = true; renderRecite(); }
+    }).catch(function () { repoSentencesSettled = true; renderPledge(); renderRecite(); });
+  } catch (e) { repoSentencesSettled = true; renderPledge(); renderRecite(); }
 }
 
 var records = LS.get('aff.records', {});
@@ -754,7 +802,51 @@ document.addEventListener('visibilitychange', function () {
   }
 });
 
-/* ---------- 낭송 탭 ---------- */
+/* ---------- 다짐 탭 ---------- */
+var PLEDGE_N = 5;
+/* 날짜로 정해지는 랜덤: 하루 동안 같고, 폰·PC에서도 같은 문장이 나옴.
+   전체를 섞어 5개씩 나눠 쓰므로 한 바퀴(32개면 6일) 안에서는 겹치지 않음 */
+function pledgesForDay(list, d) {
+  if (list.length <= PLEDGE_N) return list.slice();
+  var day = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  var span = Math.floor(list.length / PLEDGE_N);
+  var seed = (Math.floor(day / span) * 2654435761) >>> 0;
+  var rnd = function () {   /* mulberry32 */
+    seed = (seed + 0x6D2B79F5) >>> 0;
+    var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  var a = list.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(rnd() * (i + 1));
+    var x = a[i]; a[i] = a[j]; a[j] = x;
+  }
+  var st = (day % span) * PLEDGE_N;
+  return a.slice(st, st + PLEDGE_N);
+}
+function renderPledge() {
+  var eff = effectiveSentences();
+  var empty = !eff.pledgeFixed && eff.pledges.length === 0;
+  $('pledgeEmpty').hidden = !(empty && repoSentencesSettled);
+  $('pledgeArea').hidden = empty;
+  $('pledgeFixed').textContent = eff.pledgeFixed;
+  $('pledgeFixed').hidden = !eff.pledgeFixed;
+  var box = $('pledgeList');
+  box.textContent = '';
+  pledgesForDay(eff.pledges, new Date()).forEach(function (t) {
+    var el = document.createElement('p');
+    el.textContent = t;
+    box.appendChild(el);
+  });
+}
+/* 앱을 켜둔 채 날짜가 바뀌어도 다시 열면 그날 문장으로 */
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible') renderPledge();
+});
+$('pledgeSettingsBtn').addEventListener('click', function () { openSettings(); });
+
+/* ---------- 확언 탭 ---------- */
 var recite = { set: 'morning', idx: 0, done: false, playing: false, paused: false };
 var advanceTimer = null;
 
@@ -791,7 +883,7 @@ function renderRecite() {
     $('reciteArea').hidden = true;
     $('reciteDone').hidden = false;
     $('reciteControls').style.display = 'none';
-    $('doneBig').textContent = recite.set === 'morning' ? '오늘 낭송을 마쳤어요' : '끝까지 읽었어요';
+    $('doneBig').textContent = recite.set === 'morning' ? '오늘 확언을 마쳤어요' : '끝까지 읽었어요';
     $('doneDate').textContent = formatToday();
     $('doneNote').hidden = recite.set !== 'morning';
     $('backToMorningBtn').hidden = recite.set !== 'reasons';
@@ -1568,8 +1660,8 @@ function renderRecord() {
   $('streakNum').textContent = streak;
   var note = '';
   if (r.recite) note = '오늘까지 이어졌어요';
-  else if (streak > 0) note = '어제까지 이어졌어요. 오늘 낭송하면 ' + (streak + 1) + '일이 돼요';
-  else note = '오늘 낭송으로 시작해 보세요';
+  else if (streak > 0) note = '어제까지 이어졌어요. 오늘 확언을 읽으면 ' + (streak + 1) + '일이 돼요';
+  else note = '오늘 확언으로 시작해 보세요';
   $('streakNote').textContent = note;
 
   var grid = $('histGrid');
@@ -1623,10 +1715,49 @@ function switchTab(name) {
     s.classList.toggle('active', s.id === 'tab-' + name);
   });
   if (name === 'record') renderRecord();
+  if (name === 'pledge') renderPledge();
 }
 
 /* ---------- 설정 ---------- */
-var settingsSnapshot = { morning: '', reasons: '' };
+var settingsSnapshot = '';
+function lines(t) {
+  return t.split('\n').map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 0; });
+}
+function readSentenceForm() {
+  var rows = Array.prototype.map.call(document.querySelectorAll('#pledgeRows textarea'), function (t) {
+    return t.value.replace(/\s*\n\s*/g, ' ');
+  });
+  return normSentences({
+    pledgeFixed: $('taPledgeFixed').value.replace(/\s*\n\s*/g, ' '),
+    pledges: rows,
+    morning: lines($('taMorning').value),
+    reasons: lines($('taReasons').value)
+  });
+}
+function fitRow(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+function updatePledgeCount() {
+  $('pledgeCount').textContent = '매일 ' + PLEDGE_N + '개씩 랜덤으로 나오는 문장 — 모두 ' + $('pledgeRows').children.length + '개';
+}
+function addPledgeRow(text) {
+  var row = document.createElement('div');
+  row.className = 'pledge-row';
+  var t = document.createElement('textarea');
+  t.className = 'one'; t.rows = 1; t.value = text;
+  t.setAttribute('aria-label', '다짐 문장');
+  t.addEventListener('input', function () { fitRow(t); });
+  var del = document.createElement('button');
+  del.type = 'button'; del.className = 'pledge-del'; del.textContent = '×';
+  del.setAttribute('aria-label', '이 다짐 지우기');
+  del.addEventListener('click', function () { row.remove(); updatePledgeCount(); });
+  row.appendChild(t); row.appendChild(del);
+  $('pledgeRows').appendChild(row);
+  return t;
+}
+$('taPledgeFixed').addEventListener('input', function () { fitRow(this); });
+$('addPledgeBtn').addEventListener('click', function () {
+  var t = addPledgeRow('');
+  updatePledgeCount(); fitRow(t); t.focus();
+});
 
 function openSettings() {
   stopPlay();   /* 낭독 중 설정 진입 시 정지 — 미리 듣기와 발화가 얽혀 멈추는 문제 방지 */
@@ -1635,8 +1766,11 @@ function openSettings() {
   $('taReasons').value = eff.reasons.join('\n');
   $('ghToken').value = ghToken();
   $('lectureUrl').value = LS.get('aff.lectureUrl', '') || '';
-  settingsSnapshot.morning = $('taMorning').value;
-  settingsSnapshot.reasons = $('taReasons').value;
+  $('taPledgeFixed').value = eff.pledgeFixed;
+  $('pledgeRows').textContent = '';
+  eff.pledges.forEach(addPledgeRow);
+  updatePledgeCount();
+  settingsSnapshot = JSON.stringify(readSentenceForm());
   $('savedMsg').hidden = true;
   $('slideTtsChk').checked = !!settings.slideTts;
   $('exportPhotosChk').checked = !!settings.exportPhotos;
@@ -1644,12 +1778,14 @@ function openSettings() {
   $('rateVal').textContent = Number(settings.rate).toFixed(1);
   if (ttsOK()) populateVoices();
   $('settingsScreen').hidden = false;
+  document.querySelectorAll('textarea.one').forEach(fitRow);   /* 화면에 보인 뒤라야 높이를 잴 수 있음 */
 }
 function closeSettings() {
-  if ($('taMorning').value !== settingsSnapshot.morning || $('taReasons').value !== settingsSnapshot.reasons) {
+  if (JSON.stringify(readSentenceForm()) !== settingsSnapshot) {
     if (!confirm('저장하지 않은 문장이 있어요. 저장 없이 나갈까요?')) return;
   }
   $('settingsScreen').hidden = true;
+  renderPledge();
   renderRecite();
 }
 $('gearBtn').addEventListener('click', openSettings);
@@ -1686,10 +1822,7 @@ function saveSentencesToRepo(data) {
 }
 
 $('saveSentencesBtn').addEventListener('click', function () {
-  var parse = function (t) {
-    return t.split('\n').map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 0; });
-  };
-  var parsed = { morning: parse($('taMorning').value), reasons: parse($('taReasons').value) };
+  var parsed = readSentenceForm();
   if (!ghToken()) {
     alert('저장은 모든 기기에 반영되는 저장소 저장이에요.\n아래 "GitHub 토큰" 칸에 토큰을 먼저 등록해 주세요.');
     return;
@@ -1701,11 +1834,11 @@ $('saveSentencesBtn').addEventListener('click', function () {
     repoSentences = parsed;
     sentences = parsed;
     LS.set('aff.sentences', parsed);
-    settingsSnapshot.morning = $('taMorning').value;
-    settingsSnapshot.reasons = $('taReasons').value;
+    settingsSnapshot = JSON.stringify(parsed);
     stopPlay();
     if (recite.set === 'reasons' && effectiveSentences().reasons.length === 0) recite.set = 'morning';
     recite.idx = 0; recite.done = false;
+    renderPledge();
     renderRecite();
     warmFonts();
     m.textContent = '모든 기기에 저장했어요 — 다른 기기는 1~2분 뒤 반영';
@@ -1867,10 +2000,14 @@ async function importData(file) {
     photos = newPhotos.sort(function (a, b) { return a.order - b.order; });
 
     /* 2) 사진 기록이 끝난 뒤 localStorage 교체 */
-    sentences = {
-      morning: data.sentences.morning.map(String),
-      reasons: data.sentences.reasons.map(String)
-    };
+    var hadPledge = Array.isArray(data.sentences.pledges);   /* 다짐이 없던 예전 백업이면 지금 다짐을 유지 */
+    var cur = effectiveSentences();
+    sentences = normSentences({
+      pledgeFixed: hadPledge ? data.sentences.pledgeFixed : cur.pledgeFixed,
+      pledges: hadPledge ? data.sentences.pledges : cur.pledges,
+      morning: data.sentences.morning,
+      reasons: data.sentences.reasons
+    });
     records = data.records;
     settings = Object.assign({}, DEFAULT_SETTINGS, data.settings);
     sanitizeSettings();
@@ -1888,7 +2025,7 @@ async function importData(file) {
     stopPlay();
     recite.set = 'morning'; recite.idx = 0; recite.done = false;
     $('settingsScreen').hidden = true;
-    renderRecite(); renderBoard(); renderRecord();
+    renderPledge(); renderRecite(); renderBoard(); renderRecord();
     warmFonts();
     $('slideTtsChk').checked = !!settings.slideTts;
     $('exportPhotosChk').checked = !!settings.exportPhotos;
@@ -1908,10 +2045,10 @@ function warmFonts() {
   try {
     if (!(document.fonts && document.fonts.load)) return;
     var eff = effectiveSentences();
-    var texts = eff.morning.concat(eff.reasons);
+    var texts = eff.morning.concat(eff.reasons, eff.pledges, [eff.pledgeFixed]);
     repoPhotos.forEach(function (rp) { texts.push(repoCaption(rp)); });
     photos.forEach(function (p) { if (p.caption) texts.push(p.caption); });
-    texts.push('오늘 낭송을 마쳤어요 끝까지 읽었어요');   // 완료 화면처럼 뒤늦게 나오는 고정 문구
+    texts.push('오늘 확언을 마쳤어요 끝까지 읽었어요');   // 완료 화면처럼 뒤늦게 나오는 고정 문구
     var all = texts.join('');
     if (!all) return;
     document.fonts.load('700 24px "Noto Sans KR"', all).catch(function () {});
@@ -1932,6 +2069,7 @@ function requestPersist() {
 requestPersist();
 
 $('slideTtsChk').checked = !!settings.slideTts;
+renderPledge();
 renderRecite();
 renderRecord();
 renderBoard();
